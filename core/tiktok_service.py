@@ -5,8 +5,13 @@ from collections import deque
 import browser_cookie3
 from TikTokLive import TikTokLiveClient
 from TikTokLive.events import (
-    ConnectEvent, CommentEvent, DisconnectEvent,
-    GiftEvent, LikeEvent, FollowEvent, EmoteChatEvent
+    ConnectEvent,
+    CommentEvent,
+    DisconnectEvent,
+    GiftEvent,
+    LikeEvent,
+    FollowEvent,
+    EmoteChatEvent,
 )
 from TikTokLive.client.errors import UserOfflineError
 from config import IDC_DEFAULT, SEGUNDOS_GRACIA_INICIO
@@ -94,6 +99,23 @@ class TikTokService:
         async def on_comment(event: CommentEvent):
             if time.time() - self.tiempo_inicio < SEGUNDOS_GRACIA_INICIO:
                 return
+
+            # Captura stickers/emotes que TikTok envía dentro de CommentEvent
+            emotes = getattr(event, "emotes", []) or []
+            for item in emotes:
+                emote_obj = getattr(item, "emote", item)
+                emote_id = str(getattr(emote_obj, "emote_id", ""))
+                if emote_id:
+                    self.bus.publicar("CHAT_STICKER", {
+                        "usuario_id": event.user.unique_id,
+                        "nickname": event.user.nickname,
+                        "emote_id": emote_id,
+                        "es_miembro": es_miembro_live(event.user),
+                    })
+
+            if not event.comment or not event.comment.strip():
+                return
+
             clave = f"{event.user.unique_id}:{event.comment}"
             if clave in self.mensajes_recientes:
                 return
@@ -109,13 +131,15 @@ class TikTokService:
         @self.client.on(EmoteChatEvent)
         async def on_emote(event: EmoteChatEvent):
             for emote in getattr(event, "emotes", []) or []:
-                emote_id = str(getattr(emote, "emote_id", ""))
-                self.bus.publicar("CHAT_STICKER", {
-                    "usuario_id": event.user.unique_id,
-                    "nickname": event.user.nickname,
-                    "emote_id": emote_id,
-                    "es_miembro": es_miembro_live(event.user),
-                })
+                emote_obj = getattr(emote, "emote", emote)
+                emote_id = str(getattr(emote_obj, "emote_id", ""))
+                if emote_id:
+                    self.bus.publicar("CHAT_STICKER", {
+                        "usuario_id": event.user.unique_id,
+                        "nickname": event.user.nickname,
+                        "emote_id": emote_id,
+                        "es_miembro": es_miembro_live(event.user),
+                    })
 
         @self.client.on(GiftEvent)
         async def on_gift(event: GiftEvent):

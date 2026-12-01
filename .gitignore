@@ -4,3 +4,4 @@ __pycache__/
 .cache-spotify
 config.py
 temp_*.mp3
+stickers.json

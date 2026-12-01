@@ -12,6 +12,10 @@ class CommandHandler:
         self.solo_miembros_musica = False
 
     def procesar_mensaje(self, datos: dict) -> bool:
+        """
+        Evalúa si el comentario es un comando.
+        Retorna True si fue un comando (para que el TTS no lo lea como chat normal).
+        """
         texto: str = datos["texto"].strip()
         if not texto.startswith("!"):
             return False

@@ -24,6 +24,7 @@ class SpotifyService:
                 print(f"[!] Error inicializando Spotify: {e}")
 
     def agregar_a_cola(self, consulta: str) -> tuple[bool, str]:
+        """Busca una canción en Spotify y la añade a la cola de reproducción activa."""
         if not self.habilitado or not self.sp:
             return False, "Spotify no está configurado."
 

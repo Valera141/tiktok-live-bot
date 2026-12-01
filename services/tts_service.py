@@ -32,19 +32,6 @@ class TTSService:
         if activo is not None:
             self.activo = activo
 
-    def reproducir_sonido(self, ruta_archivo: str, volumen: float = 0.8):
-        if not os.path.exists(ruta_archivo):
-            if self.on_error:
-                self.on_error(f"[!] No se encontró el audio: {ruta_archivo}")
-            return
-        try:
-            efecto = pygame.mixer.Sound(ruta_archivo)
-            efecto.set_volume(volumen)
-            efecto.play()
-        except Exception as e:
-            if self.on_error:
-                self.on_error(f"[!] Error reproduciendo sticker: {e}")
-
     def encolar_texto(self, texto: str):
         if not self.activo or not texto or not self._cola:
             return
@@ -73,6 +60,20 @@ class TTSService:
                     break
 
         self._loop.call_soon_threadsafe(_clear)
+
+    def reproducir_sonido(self, ruta_archivo: str, volumen: float = 0.85):
+        """Reproduce un efecto MP3/WAV en paralelo sin cortar la voz del TTS."""
+        if not os.path.exists(ruta_archivo):
+            if self.on_error:
+                self.on_error(f"[!] Audio no encontrado: {ruta_archivo}")
+            return
+        try:
+            efecto = pygame.mixer.Sound(ruta_archivo)
+            efecto.set_volume(volumen)
+            efecto.play()
+        except Exception as e:
+            if self.on_error:
+                self.on_error(f"[!] Error reproduciendo efecto: {e}")
 
     async def _trabajador(self):
         while True:

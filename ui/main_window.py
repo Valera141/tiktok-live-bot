@@ -1,25 +1,42 @@
 ﻿import tkinter as tk
-from tkinter import ttk, scrolledtext
+from tkinter import ttk, scrolledtext, filedialog
 from config import USUARIO_DEFAULT, VOCES_DISPONIBLES
 from core.event_bus import EventBus
 from core.tiktok_service import TikTokService
+from core.command_handler import CommandHandler
 from services.tts_service import TTSService
+from services.spotify_service import SpotifyService
+from services.sticker_manager import StickerManager
 
 
 class MainWindow:
-    def __init__(self, root: tk.Tk, bus: EventBus, tiktok: TikTokService, tts: TTSService):
+    def __init__(
+        self,
+        root: tk.Tk,
+        bus: EventBus,
+        tiktok: TikTokService,
+        tts: TTSService,
+        spotify: SpotifyService,
+        comandos: CommandHandler,
+        stickers: StickerManager,
+    ):
         self.root = root
         self.bus = bus
         self.tiktok = tiktok
         self.tts = tts
+        self.spotify = spotify
+        self.comandos = comandos
+        self.stickers = stickers
+        self.ultimo_sticker_id: str | None = None
 
-        self.root.title("TikTok Live Automation Suite - @orlando24lv")
-        self.root.geometry("640x530")
+        self.root.title("TikTok Live Bot - TTS, Spotify y Stickers")
+        self.root.geometry("680x570")
         self.root.configure(bg="#121212")
 
         self.var_tts_activo = tk.BooleanVar(value=True)
         self.var_ignorar_emojis = tk.BooleanVar(value=True)
         self.var_solo_miembros = tk.BooleanVar(value=False)
+        self.var_musica_solo_miembros = tk.BooleanVar(value=False)
 
         self._construir_ui()
         self._registrar_eventos()
@@ -31,6 +48,7 @@ class MainWindow:
         estilo.configure("TLabel", background="#121212", foreground="#EAEAEA", font=("Segoe UI", 10))
         estilo.configure("TCheckbutton", background="#121212", foreground="#EAEAEA", font=("Segoe UI", 10))
 
+        # --- Fila 1: Conexión ---
         frame_top = ttk.Frame(self.root, padding=(12, 12, 12, 6))
         frame_top.pack(fill="x")
 
@@ -50,6 +68,7 @@ class MainWindow:
         )
         self.lbl_estado.pack(side="right")
 
+        # --- Fila 2: Configuración TTS ---
         frame_cfg = ttk.Frame(self.root, padding=(12, 4))
         frame_cfg.pack(fill="x")
 
@@ -69,7 +88,8 @@ class MainWindow:
             command=lambda _: self._actualizar_tts()
         ).grid(row=0, column=3, sticky="w")
 
-        frame_opts = ttk.Frame(self.root, padding=(12, 6))
+        # --- Fila 3: Filtros de voz ---
+        frame_opts = ttk.Frame(self.root, padding=(12, 4))
         frame_opts.pack(fill="x")
 
         ttk.Checkbutton(
@@ -83,6 +103,29 @@ class MainWindow:
             font=("Segoe UI", 9), padx=10, command=self._vaciar_cola
         ).pack(side="right")
 
+        # --- Fila 4: Controles de Spotify y Stickers ---
+        frame_extra = ttk.Frame(self.root, padding=(12, 6))
+        frame_extra.pack(fill="x")
+
+        ttk.Checkbutton(
+            frame_extra,
+            text="!musica solo miembros",
+            variable=self.var_musica_solo_miembros,
+            command=self._actualizar_permiso_musica,
+        ).pack(side="left", padx=(0, 12))
+
+        tk.Button(
+            frame_extra, text="⏭ Saltar canción", bg="#1DB954", fg="white", relief="flat",
+            font=("Segoe UI", 9, "bold"), padx=10, pady=2, command=self._saltar_cancion
+        ).pack(side="left", padx=(0, 10))
+
+        self.btn_asignar_sticker = tk.Button(
+            frame_extra, text="🔊 Asignar sonido a sticker", bg="#2A2A2A", fg="#EAEAEA", relief="flat",
+            font=("Segoe UI", 9), padx=10, pady=2, command=self._asignar_sonido_sticker
+        )
+        self.btn_asignar_sticker.pack(side="right")
+
+        # --- Log ---
         frame_log = ttk.Frame(self.root, padding=12)
         frame_log.pack(fill="both", expand=True)
 
@@ -96,6 +139,7 @@ class MainWindow:
         self.bus.suscribir("SISTEMA_LOG", lambda d: self.log(d["mensaje"]))
         self.bus.suscribir("SISTEMA_ESTADO", self._on_estado)
         self.bus.suscribir("CHAT_COMENTARIO", self._on_comentario)
+        self.bus.suscribir("CHAT_STICKER", self._on_sticker)
         self.bus.suscribir("LIVE_REGALO", lambda d: self.log(
             f"[🎁] {d['nickname']} envió {d['cantidad']}x {d['regalo']} ({d['diamantes']} diam.)"
         ))
@@ -107,6 +151,26 @@ class MainWindow:
             velocidad=self.var_velocidad.get(),
             activo=self.var_tts_activo.get(),
         )
+
+    def _actualizar_permiso_musica(self):
+        self.comandos.solo_miembros_musica = self.var_musica_solo_miembros.get()
+
+    def _saltar_cancion(self):
+        _, msg = self.spotify.saltar_cancion()
+        self.log(f"[Spotify] {msg}")
+
+    def _asignar_sonido_sticker(self):
+        if not self.ultimo_sticker_id:
+            self.log("[!] Primero pide que manden un sticker en el chat para detectar su ID.")
+            return
+        ruta = filedialog.askopenfilename(
+            title=f"Selecciona audio para el sticker {self.ultimo_sticker_id}",
+            initialdir="assets/sounds",
+            filetypes=[("Archivos de audio", "*.mp3 *.wav *.ogg")],
+        )
+        if ruta:
+            self.stickers.asignar_sonido(self.ultimo_sticker_id, ruta)
+            self.log(f"[✅ Sticker] ID {self.ultimo_sticker_id} vinculado a: {ruta}")
 
     def _vaciar_cola(self):
         self.tts.vaciar_cola()
@@ -137,6 +201,12 @@ class MainWindow:
     def _on_comentario(self, datos: dict):
         etiqueta = "[★] " if datos["es_miembro"] else ""
         self.log(f"{etiqueta}{datos['nickname']}: {datos['texto']}")
+
+    def _on_sticker(self, datos: dict):
+        self.ultimo_sticker_id = datos["emote_id"]
+        self.root.after(0, lambda: self.btn_asignar_sticker.configure(
+            text=f"🔊 Asignar a ID: {self.ultimo_sticker_id[-6:]}"
+        ))
 
     def log(self, mensaje: str):
         def _append():

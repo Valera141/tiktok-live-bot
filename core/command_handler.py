@@ -9,7 +9,7 @@ class CommandHandler:
         self.spotify = spotify
         self.cooldown_segundos = 10
         self._ultimos_pedidos: dict[str, float] = {}
-        self.solo_miembros_musica = False
+        self.permiso_musica = "todos"  # "todos", "miembros", "superfans"
 
     def procesar_mensaje(self, datos: dict) -> bool:
         """
@@ -25,9 +25,15 @@ class CommandHandler:
         argumento = partes[1].strip() if len(partes) > 1 else ""
 
         if comando in ("!musica", "!música", "!song", "!pedir", "!sr"):
-            if self.solo_miembros_musica and not datos["es_miembro"]:
+            if self.permiso_musica == "superfans" and not datos.get("es_super_fan", False):
                 self.bus.publicar("SISTEMA_LOG", {
-                    "mensaje": f"[Spotify] {datos['nickname']} intentó pedir música (solo miembros activo)."
+                    "mensaje": f"[Spotify] {datos['nickname']} intentó pedir música (solo Super Fans)."
+                })
+                return True
+
+            if self.permiso_musica == "miembros" and not datos.get("es_miembro", False):
+                self.bus.publicar("SISTEMA_LOG", {
+                    "mensaje": f"[Spotify] {datos['nickname']} intentó pedir música (solo Miembros/Super Fans)."
                 })
                 return True
 

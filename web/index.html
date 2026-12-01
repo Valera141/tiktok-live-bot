@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TikTok Live Studio — Liquid Glass</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-pink"></div>
+    <div class="orb orb-cyan"></div>
+    <div class="orb orb-violet"></div>
+  </div>
+
+  <div class="app-shell">
+    <!-- ==================== BARRA SUPERIOR DE CONEXIÓN ==================== -->
+    <header class="glass-card top-bar">
+      <div class="brand-group">
+        <span class="brand-badge">⚡ LIVE STUDIO</span>
+
+        <!-- Cápsula del anfitrión (visible al conectar) -->
+        <div id="hostProfilePill" class="host-pill hidden">
+          <img
+            id="imgHostAvatar"
+            class="host-avatar"
+            alt="Foto del anfitrión"
+            referrerpolicy="no-referrer"
+            onerror="this.style.display='none'"
+          />
+          <div class="host-meta">
+            <span id="lblHostNickname" class="host-name">Anfitrión</span>
+            <span id="lblHostHandle" class="host-handle">@usuario</span>
+          </div>
+        </div>
+
+        <input
+          id="inputUsuario"
+          type="text"
+          class="glass-input"
+          placeholder="@usuario_tiktok"
+          value="@yuviochoaa"
+        />
+        <button id="btnConectar" class="btn btn-pink" onclick="toggleConexion()">
+          ▶ Conectar al Live
+        </button>
+      </div>
+
+      <div class="top-actions">
+        <!-- Control rápido de escala de texto general -->
+        <div class="font-stepper" title="Tamaño de texto de la interfaz">
+          <button class="stepper-btn" onclick="cambiarEscalaUI(-1)" aria-label="Reducir texto">A-</button>
+          <span id="lblEscalaUI" class="stepper-val">100%</span>
+          <button class="stepper-btn" onclick="cambiarEscalaUI(1)" aria-label="Aumentar texto">A+</button>
+        </div>
+
+        <button
+          id="btnTema"
+          class="btn btn-theme-toggle"
+          onclick="toggleTema()"
+          title="Cambiar entre modo oscuro y claro"
+        >
+          ☀️ Modo claro
+        </button>
+
+        <div class="status-pill offline" id="badgeEstado">
+          <span class="dot"></span>
+          <span id="textoEstado">OFFLINE</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== PANEL DE PESTAÑAS LIQUID GLASS ==================== -->
+    <section class="glass-card tabs-panel">
+      <div class="tab-nav" role="tablist">
+        <button class="tab-btn active" data-tab="tab-tts" onclick="cambiarTab('tab-tts', this)">
+          🎙️ Voz & Lectura
+        </button>
+        <button class="tab-btn" data-tab="tab-spotify" onclick="cambiarTab('tab-spotify', this)">
+          🎵 Música Spotify
+        </button>
+        <button class="tab-btn" data-tab="tab-stickers" onclick="cambiarTab('tab-stickers', this)">
+          ✨ Stickers & Alertas
+        </button>
+      </div>
+
+      <!-- TAB 1: VOZ & LECTURA -->
+      <div id="tab-tts" class="tab-content active">
+        <div class="control-row">
+          <label class="switch-label">
+            <input id="chkTtsActivo" type="checkbox" checked onchange="actualizarTTS()" />
+            <span class="switch-slider"></span>
+            <span>Voz Activa</span>
+          </label>
+
+          <div class="field-inline">
+            <label for="selectVoz">Voz:</label>
+            <select id="selectVoz" class="glass-select" onchange="onVozChange()"></select>
+          </div>
+
+          <div class="field-inline">
+            <label for="sliderVelocidad">Velocidad:</label>
+            <input
+              id="sliderVelocidad"
+              type="range"
+              min="-30"
+              max="50"
+              value="15"
+              oninput="onVelocidadChange(this.value)"
+            />
+            <span id="lblVelocidad" class="value-cyan">+15%</span>
+          </div>
+
+          <div class="field-inline">
+            <label for="sliderPitch">Tono:</label>
+            <input
+              id="sliderPitch"
+              type="range"
+              min="-40"
+              max="40"
+              value="0"
+              oninput="onPitchChange(this.value)"
+            />
+            <span id="lblPitch" class="value-cyan">+0Hz</span>
+          </div>
+
+          <div class="field-inline">
+            <label for="sliderVolumen">Volumen:</label>
+            <input
+              id="sliderVolumen"
+              type="range"
+              min="0"
+              max="100"
+              value="100"
+              oninput="onVolumenChange(this.value)"
+            />
+            <span id="lblVolumen" class="value-cyan">100%</span>
+          </div>
+        </div>
+
+        <div class="control-row mt-12">
+          <div class="field-inline">
+            <span>¿A quién leer?:</span>
+            <div class="segmented" id="segFiltroVoz">
+              <button class="seg-btn active" data-val="Todos" onclick="setFiltroVoz('Todos', this)">Todos</button>
+              <button class="seg-btn" data-val="Miembros y Super Fans" onclick="setFiltroVoz('Miembros y Super Fans', this)">Miembros y Super Fans</button>
+              <button class="seg-btn" data-val="Solo Super Fans" onclick="setFiltroVoz('Solo Super Fans', this)">Solo Super Fans</button>
+            </div>
+          </div>
+
+          <label class="check-inline">
+            <input id="chkIgnorarEmojis" type="checkbox" checked onchange="setIgnorarEmojis(this.checked)" />
+            <span>Ignorar emojis</span>
+          </label>
+
+          <button class="btn btn-glass-cyan ml-auto" onclick="probarVoz()">
+            🔊 Probar voz
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 2: MÚSICA SPOTIFY -->
+      <div id="tab-spotify" class="tab-content">
+        <div class="control-row">
+          <div class="field-inline">
+            <span>Permiso !musica:</span>
+            <div class="segmented" id="segFiltroMusica">
+              <button class="seg-btn active" data-val="Todos" onclick="setFiltroMusica('Todos', this)">Todos</button>
+              <button class="seg-btn" data-val="Miembros y Super Fans" onclick="setFiltroMusica('Miembros y Super Fans', this)">Miembros y Super Fans</button>
+              <button class="seg-btn" data-val="Solo Super Fans" onclick="setFiltroMusica('Solo Super Fans', this)">Solo Super Fans</button>
+            </div>
+          </div>
+
+          <button class="btn btn-spotify ml-auto" onclick="saltarCancion()">
+            ⏭ Saltar canción
+          </button>
+        </div>
+
+        <div class="glass-subbar mt-12">
+          <span id="lblSpotifyCuenta" class="spotify-status">● Spotify sin vincular</span>
+          <button class="btn btn-glass-spotify" onclick="abrirModalSpotify()">
+            🔗 Vincular / Cambiar cuenta
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 3: STICKERS & ALERTAS -->
+      <div id="tab-stickers" class="tab-content">
+        <div class="control-row">
+          <span id="lblStickerActual" class="muted-text">
+            Último sticker detectado: Ninguno (manda uno en el chat)
+          </span>
+          <button id="btnAsignarSticker" class="btn btn-violet ml-auto" onclick="asignarSticker()">
+            🎵 Asignar sonido MP3
+          </button>
+        </div>
+
+        <div class="glass-subbar mt-12">
+          <span class="muted-text">
+            💡 Cuando alguien envíe un sticker exclusivo del canal, aparecerá arriba para vincularle un efecto de sonido.
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== CONSOLA EN VIVO Y FILTROS ==================== -->
+    <main class="glass-card feed-panel">
+      <div class="feed-header">
+        <div class="segmented feed-tabs" id="segVistaFeed">
+          <button class="seg-btn active" data-view="Todos" onclick="setVistaFeed('Todos', this)">Todos</button>
+          <button class="seg-btn" data-view="chat" onclick="setVistaFeed('chat', this)">💬 Chat</button>
+          <button class="seg-btn" data-view="regalos" onclick="setVistaFeed('regalos', this)">🎁 Regalos</button>
+          <button class="seg-btn" data-view="seguidores" onclick="setVistaFeed('seguidores', this)">➕ Seguidores</button>
+          <button class="seg-btn" data-view="niveles" onclick="setVistaFeed('niveles', this)">🆙 Niveles</button>
+        </div>
+
+        <div class="stats-pill" id="lblStats">💬 0  |  🎁 0  |  ➕ 0  |  🆙 0</div>
+
+        <!-- Control independiente del tamaño de letra del chat (hasta 48px) -->
+        <div class="font-size-pill" title="Tamaño de texto del chat">
+          <label for="sliderChatFont">Aa</label>
+          <input
+            id="sliderChatFont"
+            type="range"
+            min="12"
+            max="48"
+            value="14"
+            oninput="cambiarTamanoChat(this.value)"
+          />
+          <span id="lblChatFont" class="value-cyan">14px</span>
+        </div>
+
+        <div class="action-group ml-auto">
+          <button class="btn btn-danger-soft" onclick="vaciarCola()">⏹ Silenciar cola</button>
+          <button class="btn btn-glass-muted" onclick="limpiarConsola()">Limpiar</button>
+        </div>
+      </div>
+
+      <div id="feedContainer" class="feed-container"></div>
+    </main>
+  </div>
+
+  <!-- ==================== MODAL SPOTIFY ==================== -->
+  <div id="modalSpotify" class="modal-backdrop hidden">
+    <div class="glass-card modal-card">
+      <h3>🎵 Configurar Spotify del Streamer</h3>
+      <p class="muted-text">
+        Al guardar, se abrirá el navegador para iniciar sesión con la cuenta de Spotify Premium que reproducirá la música.
+      </p>
+
+      <label class="modal-label" for="spClientId">Client ID</label>
+      <input id="spClientId" type="text" class="glass-input full-width" />
+
+      <label class="modal-label" for="spClientSecret">Client Secret</label>
+      <input id="spClientSecret" type="password" class="glass-input full-width" />
+
+      <div class="modal-actions">
+        <button class="btn btn-danger-soft" onclick="desvincularSpotify()">Desvincular</button>
+        <div class="action-group">
+          <button class="btn btn-glass-muted" onclick="cerrarModalSpotify()">Cancelar</button>
+          <button class="btn btn-spotify" onclick="guardarSpotify()">Guardar y Conectar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

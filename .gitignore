@@ -1,7 +1,9 @@
-.venv/
 __pycache__/
-*.pyc
-.cache-spotify
-config.py
-temp_*.mp3
-stickers.json
+*.py[cod]
+.venv/
+venv/
+.cache
+.spotify_cache*
+*.mp3
+*.wav
+.DS_Store

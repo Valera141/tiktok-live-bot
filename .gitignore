@@ -3,3 +3,4 @@ __pycache__/
 *.pyc
 .cache-spotify
 config.py
+temp_*.mp3

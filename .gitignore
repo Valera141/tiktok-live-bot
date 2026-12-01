@@ -7,3 +7,5 @@ venv/
 *.mp3
 *.wav
 .DS_Store
+config.py
+spotify_config.json
